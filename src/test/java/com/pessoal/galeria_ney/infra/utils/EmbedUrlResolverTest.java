@@ -115,4 +115,34 @@ class EmbedUrlResolverTest {
             EmbedUrlResolver.getEmbedUrl(null, TipoObra.AUDIO_SPOTIFY);
         });
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "javascript:alert(1)//youtube.com/embed/",
+            "https://evil.com/?youtube.com/embed/abc",
+            "https://evil.com/watch?v=abc",
+            "https://www.youtube.com.evil.com/watch?v=abc",
+            "https://www.youtube.com/watch?v=abc\"onload=\"x"
+    })
+    @DisplayName("Rejeita links que apenas contem 'youtube' mas nao sao do YouTube")
+    void rejeitaYoutubeFalso(String url) {
+        assertThrows(RegraDeNegocioException.class, () -> EmbedUrlResolver.getEmbedUrl(url, TipoObra.VIDEO_YOUTUBE));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "https://evil.com/?spotify.com/embed/track/abc",
+            "javascript:alert(1)//spotify.com/track/abc",
+            "https://open.spotify.com.evil.com/track/abc"
+    })
+    @DisplayName("Rejeita links que apenas contem 'spotify' mas nao sao do Spotify")
+    void rejeitaSpotifyFalso(String url) {
+        assertThrows(RegraDeNegocioException.class, () -> EmbedUrlResolver.getEmbedUrl(url, TipoObra.AUDIO_SPOTIFY));
+    }
+
+    @Test
+    @DisplayName("Imagem sem URL nao lanca excecao (nao pode derrubar a listagem)")
+    void imagemSemUrlNaoLanca() {
+        assertNull(EmbedUrlResolver.getEmbedUrl(null, TipoObra.IMAGEM));
+    }
 }
