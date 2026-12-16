@@ -1,4 +1,8 @@
 DB_USER=
 DB_PASSWORD=
+# Obrigatorio: minimo 32 caracteres aleatorios (ex.: openssl rand -base64 48)
 JWT_SECRET=
 CLOUDINARY_URL=
+# Admin inicial (so e criado se ADMIN_PASSWORD for definida, minimo 8 caracteres)
+ADMIN_LOGIN=
+ADMIN_PASSWORD=
