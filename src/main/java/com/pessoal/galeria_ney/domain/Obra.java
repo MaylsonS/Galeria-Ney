@@ -33,6 +33,7 @@ public class Obra {
     @ElementCollection
     @CollectionTable(name = "obra_midias", joinColumns = @JoinColumn(name = "obra_id"))
     @Column(name = "url")
+    @Builder.Default
     private List<String> midias = new ArrayList<>();
 
     @ElementCollection
@@ -56,8 +57,8 @@ public class Obra {
     @Builder.Default
     private boolean ativo = true;
 
-    @ManyToOne
-    @JoinColumn(name = "autor_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "autor_id", nullable = false)
     private Usuario autor;
 
 //    RED

@@ -136,7 +136,7 @@ class ObraServiceTest {
             obraService.cadastrarImagem(List.of(arquivoInvalido), obra);
         });
 
-        assertEquals("O arquivo enviado não é uma mídia válida.", ex.getMessage());
+        assertEquals("O arquivo enviado não é uma imagem válida (JPEG, PNG, WEBP ou GIF).", ex.getMessage());
         verify(storageService, never()).upload(any());
     }
 
@@ -205,5 +205,23 @@ class ObraServiceTest {
             assertFalse(obra.isAtivo(), "A flag ativo deve ser alterada para false.");
             verify(repository, times(1)).save(obra);
         }
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"video/mp4,v.mp4", "image/svg+xml,v.svg", "audio/mpeg,v.mp3", "text/html,v.html"})
+    @DisplayName("Upload aceita somente imagem JPEG, PNG, WEBP ou GIF (nada de vídeo, SVG ou áudio)")
+    void rejeitaTiposQueNaoSaoImagemRaster(String contentType, String nome) {
+        Obra obra = Obra.builder().titulo("Arte").build();
+        MockMultipartFile arquivo = new MockMultipartFile("arquivos", nome, contentType, new byte[10]);
+
+        assertThrows(RegraDeNegocioException.class, () -> obraService.cadastrarImagem(List.of(arquivo), obra));
+        verify(storageService, never()).upload(any());
+    }
+
+    @Test
+    @DisplayName("Obra criada pelo builder já nasce com lista de mídias vazia, nunca nula")
+    void builderNaoDeixaMidiasNula() {
+        assertNotNull(Obra.builder().build().getMidias());
+        assertTrue(Obra.builder().build().getMidias().isEmpty());
     }
 }

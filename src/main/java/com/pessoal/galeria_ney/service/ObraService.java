@@ -19,6 +19,9 @@ import java.util.UUID;
 @Service
 public class ObraService {
 
+    // Só imagens vão para o Cloudinary (vídeo e música são links do YouTube/Spotify). SVG fica de fora de propósito: pode carregar script.
+    private static final java.util.Set<String> TIPOS_IMAGEM_ACEITOS = java.util.Set.of("image/jpeg", "image/png", "image/webp", "image/gif");
+
     private final ObraRepository repository;
     private final MidiaStorageService storageService;
 
@@ -101,8 +104,8 @@ public class ObraService {
             if (arquivo.isEmpty()) {
                 throw new RegraDeNegocioException("arquivos", "O arquivo enviado está vazio.");
             }
-            if (arquivo.getContentType() == null || (!arquivo.getContentType().startsWith("image/") && !arquivo.getContentType().startsWith("video/"))) {
-                throw new RegraDeNegocioException("arquivos", "O arquivo enviado não é uma mídia válida.");
+            if (arquivo.getContentType() == null || !TIPOS_IMAGEM_ACEITOS.contains(arquivo.getContentType().toLowerCase())) {
+                throw new RegraDeNegocioException("arquivos", "O arquivo enviado não é uma imagem válida (JPEG, PNG, WEBP ou GIF).");
             }
             urlsGeradas.add(storageService.upload(arquivo));
         }
