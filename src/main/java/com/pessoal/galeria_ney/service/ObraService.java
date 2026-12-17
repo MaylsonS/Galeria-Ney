@@ -67,7 +67,6 @@ public class ObraService {
         boolean temTipo = tipo != null;
         boolean temTermo = termo != null && !termo.trim().isEmpty();
 
-        // Remove espaços acidentais nas bordas do texto digitado
         String termoLimpo = temTermo ? termo.trim() : null;
 
         if (temTipo && temTermo) {
@@ -99,6 +98,9 @@ public class ObraService {
         java.util.List<String> urlsGeradas = new java.util.ArrayList<>();
 
         for (MultipartFile arquivo : arquivos) {
+            if (arquivo.isEmpty()) {
+                throw new RegraDeNegocioException("arquivos", "O arquivo enviado está vazio.");
+            }
             if (arquivo.getContentType() == null || (!arquivo.getContentType().startsWith("image/") && !arquivo.getContentType().startsWith("video/"))) {
                 throw new RegraDeNegocioException("arquivos", "O arquivo enviado não é uma mídia válida.");
             }
@@ -107,7 +109,6 @@ public class ObraService {
 
         obra.setUrlMidia(urlsGeradas.get(0));
 
-        // Se houverem mais arquivos, tira o primeiro e salva o restante na nova lista de mídias extras
         if (urlsGeradas.size() > 1) {
             urlsGeradas.remove(0);
             obra.setMidias(urlsGeradas);
@@ -136,8 +137,16 @@ public class ObraService {
 
         obraAntiga.setTitulo(obraAlterada.getTitulo());
         obraAntiga.setDescricao(obraAlterada.getDescricao());
+
+        // Imagem hospedada no storage: se o cliente não reenviar a URL, mantém a atual (antes ela era apagada).
+        String urlNova = obraAlterada.getUrlMidia();
+        boolean manterUrl = (urlNova == null || urlNova.isBlank())
+                && obraAntiga.getTipo() == TipoObra.IMAGEM
+                && obraAlterada.getTipo() == TipoObra.IMAGEM;
         obraAntiga.setTipo(obraAlterada.getTipo());
-        obraAntiga.setUrlMidia(obraAlterada.getUrlMidia());
+        if (!manterUrl) {
+            obraAntiga.setUrlMidia(urlNova);
+        }
 
         validarUrlMidia(obraAntiga);
 
@@ -153,12 +162,22 @@ public class ObraService {
     }
 
     public void validarUrlMidia(Obra obra) {
-        if (obra.getTipo() != TipoObra.IMAGEM) {
-            if (obra.getUrlMidia() == null || obra.getUrlMidia().isBlank()) {
-                throw new RegraDeNegocioException("UrlMidia", "Para videos e Musicas é preciso colocar o link!");
-            }
-            String urlConvertida = EmbedUrlResolver.getEmbedUrl(obra.getUrlMidia(), obra.getTipo());
-            obra.setUrlMidia(urlConvertida);
+        String url = obra.getUrlMidia();
+        if (url == null || url.isBlank()) {
+            String mensagem = obra.getTipo() == TipoObra.IMAGEM
+                    ? "Para imagens é preciso informar a URL da imagem ou enviar o arquivo."
+                    : "Para videos e Musicas é preciso colocar o link!";
+            throw new RegraDeNegocioException("UrlMidia", mensagem);
         }
+
+        if (obra.getTipo() == TipoObra.IMAGEM) {
+            if (EmbedUrlResolver.parseHttpUri(url.trim()) == null) {
+                throw new RegraDeNegocioException("UrlMidia", "A URL da imagem deve ser um link http(s) válido.");
+            }
+            obra.setUrlMidia(url.trim());
+            return;
+        }
+
+        obra.setUrlMidia(EmbedUrlResolver.getEmbedUrl(url, obra.getTipo()));
     }
 }

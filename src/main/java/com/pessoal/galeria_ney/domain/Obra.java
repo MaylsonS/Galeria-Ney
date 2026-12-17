@@ -3,6 +3,7 @@ package com.pessoal.galeria_ney.domain;
 import com.pessoal.galeria_ney.infra.exception.RegraDeNegocioException;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -36,7 +37,8 @@ public class Obra {
 
     @ElementCollection
     @CollectionTable(name = "obra_curtidas", joinColumns = @JoinColumn(name = "obra_id"))
-    @Column(name = "usuario_id")
+    @Column(name = "usuario_id", nullable = false)
+    @BatchSize(size = 50)
     @Builder.Default
     private Set<UUID> curtidas = new HashSet<>();
 

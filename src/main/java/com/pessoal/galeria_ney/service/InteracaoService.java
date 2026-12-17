@@ -1,9 +1,11 @@
 package com.pessoal.galeria_ney.service;
 
 import com.pessoal.galeria_ney.domain.Obra;
+import com.pessoal.galeria_ney.infra.exception.RecursoNaoEncontradoException;
 import com.pessoal.galeria_ney.infra.exception.RegraDeNegocioException;
 import com.pessoal.galeria_ney.repository.ObraRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
@@ -16,32 +18,33 @@ public class InteracaoService {
         this.obraRepository = obraRepository;
     }
 
-//    RED
-    public void curtirObra(UUID obraId, UUID usuarioId) {}
+    /** Cada usuário curte uma obra no máximo uma vez. */
+    @Transactional
+    public void curtirObra(UUID obraId, UUID usuarioId) {
+        Obra obra = buscarObraAtiva(obraId);
 
-//    GREEN
-//    public void curtirObra(UUID obraId, UUID usuarioId) {
-//        Obra obra = obraRepository.findById(obraId).get();
-//
-//        // Código sujo, mas que faz o teste passar
-//        if (obra.getCurtidas().contains(usuarioId)) {
-//            throw new RegraDeNegocioException("curtida", "Você já curtiu esta obra");
-//        }
-//
-//        obra.getCurtidas().add(usuarioId);
-//        obraRepository.save(obra);
-//    }
+        if (obra.getCurtidas().contains(usuarioId)) {
+            throw new RegraDeNegocioException("curtida", "Você já curtiu esta obra");
+        }
 
-//    REFACTOR
-//    public void curtirObra(UUID obraId, UUID usuarioId) {
-//        Obra obra = obraRepository.findById(obraId)
-//                .orElseThrow(() -> new RegraDeNegocioException("id", "Obra não encontrada"));
-//
-//        if (obra.getCurtidas().contains(usuarioId)) {
-//            throw new RegraDeNegocioException("curtida", "Você já curtiu esta obra");
-//        }
-//
-//        obra.getCurtidas().add(usuarioId);
-//        obraRepository.save(obra);
-//    }
+        obra.getCurtidas().add(usuarioId);
+        obraRepository.save(obra);
+    }
+
+    @Transactional
+    public void descurtirObra(UUID obraId, UUID usuarioId) {
+        Obra obra = buscarObraAtiva(obraId);
+
+        if (!obra.getCurtidas().remove(usuarioId)) {
+            throw new RegraDeNegocioException("curtida", "Você ainda não curtiu esta obra");
+        }
+
+        obraRepository.save(obra);
+    }
+
+    private Obra buscarObraAtiva(UUID obraId) {
+        return obraRepository.findById(obraId)
+                .filter(Obra::isAtivo)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("id", "Obra não encontrada"));
+    }
 }

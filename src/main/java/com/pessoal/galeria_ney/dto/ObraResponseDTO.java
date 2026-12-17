@@ -18,9 +18,16 @@ public record ObraResponseDTO (
         List<String> midias,
         LocalDate dataPostagem,
         UUID autorId,
-        String autorLogin
+        String autorLogin,
+        int totalCurtidas,
+        boolean curtidoPorMim
 ){
     public ObraResponseDTO(Obra obra) {
+        this(obra, null);
+    }
+
+    /** usuarioId é o usuário logado (null para visitante anônimo). */
+    public ObraResponseDTO(Obra obra, UUID usuarioId) {
         this(
                 obra.getId(),
                 obra.getTitulo(),
@@ -31,7 +38,9 @@ public record ObraResponseDTO (
                 obra.getMidias(),
                 obra.getDataPostagem(),
                 obra.getAutor() != null ? obra.getAutor().getId() : null,
-                obra.getAutor() != null ? obra.getAutor().getLogin() : null
+                obra.getAutor() != null ? obra.getAutor().getLogin() : null,
+                obra.getCurtidas().size(),
+                usuarioId != null && obra.getCurtidas().contains(usuarioId)
         );
     }
 }
